@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>گزارش جامع زیست‌فناوری (نسخه تعاملی)</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Google Fonts: Vazirmatn -->
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100;300;400;700;900&display=swap" rel="stylesheet">
+
+    <!-- Chosen Palette: Science & Growth (Blue/Green/Slate) -->
+    
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #f0f9ff;
+            color: #1e293b;
+            overflow-x: hidden; /* Prevent horizontal scroll */
+        }
+        
+        /* Chart Container Styling */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        /* --- ANIMATIONS --- */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease-out;
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .animate-pulse-soft {
+            animation: pulse-soft 2s infinite;
+        }
+        @keyframes pulse-soft {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Timeline Dot */
+        .timeline-dot {
+            width: 16px;
+            height: 16px;
+            background-color: #0ea5e9;
+            border-radius: 50%;
+            position: absolute;
+            right: -8px;
+            top: 6px;
+            border: 2px solid white;
+            z-index: 10;
+        }
+
+        /* --- INTERACTIVE CARD STYLES --- */
+        .clickable-card {
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        .clickable-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+        /* Visual cue for clickability */
+        .clickable-card::after {
+            content: '👇 کلیک کنید';
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            color: #64748b;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            background-color: rgba(255,255,255,0.8);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .clickable-card:hover::after {
+            opacity: 1;
+        }
+
+        /* --- MODAL STYLES --- */
+        .modal-open {
+            overflow: hidden; /* Lock body scroll */
+        }
+        #infoModal {
+            backdrop-filter: blur(5px);
+        }
+    </style>
+
+    <!-- Application Structure Plan:
+         1. Header: Impactful title.
+         2. Intro: Definition.
+         3. Colors (Interactive): Main categorization. Clicking opens deep dive.
+         4. Tech (Interactive): Tools. Clicking explains mechanism.
+         5. Market Data: Charts for economic context.
+         6. Ethics (Interactive): Critical thinking section. Clicking opens debate points.
+         7. History: Timeline.
+         8. Careers: Practical info.
+         9. SWOT: Strategic analysis.
+    -->
+    
+    <!-- Visualization & Content Choices:
+         - Charts: Chart.js for Market Growth (Line) and Application Share (Donut).
+         - Logic: Interactive Cards -> Modals for presenting heavy text without cluttering the UI.
+         - NO SVG/Mermaid confirmed.
+    -->
+</head>
+<body class="bg-slate-50">
+
+    <!-- MODAL COMPONENT -->
+    <div id="infoModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/60 px-4 transition-opacity duration-300 opacity-0 pointer-events-none" aria-hidden="true">
+        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl transform transition-transform duration-300 scale-95 flex flex-col max-h-[85vh]">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 bg-gradient-to-l from-sky-500 to-blue-600 flex justify-between items-center shrink-0 rounded-t-2xl">
+                <h3 id="modalTitle" class="text-xl font-bold text-white">عنوان</h3>
+                <button onclick="closeModal()" class="text-white hover:bg-white/20 rounded-full p-1 transition">
+                    <span class="text-2xl">&times;</span>
+                </button>
+            </div>
+            
+            <!-- Modal Body (Scrollable) -->
+            <div id="modalContent" class="p-8 overflow-y-auto text-slate-700 leading-8 text-justify space-y-4 text-base">
+                <!-- Content injected via JS -->
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end shrink-0 rounded-b-2xl">
+                <button onclick="closeModal()" class="px-6 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition font-medium shadow-sm">بستن</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-sky-600 to-emerald-500 text-white shadow-lg relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-32 h-32 bg-white opacity-10 rounded-full -translate-x-10 -translate-y-10"></div>
+        <div class="absolute bottom-0 right-0 w-48 h-48 bg-white opacity-10 rounded-full translate-x-10 translate-y-10"></div>
+        
+        <div class="container mx-auto px-6 py-16 text-center relative z-10 reveal active">
+            <h1 class="text-4xl md:text-6xl font-black mb-4 drop-shadow-md">زیست‌فناوری: معمار آینده</h1>
+            <p class="text-xl md:text-2xl font-light opacity-90 mb-8">تحلیل جامع تکنیک‌ها، کاربردها و چشم‌اندازهای نوین</p>
+            <div class="flex justify-center gap-4 flex-wrap">
+                <span class="bg-white/20 px-4 py-2 rounded-full text-sm backdrop-blur-sm border border-white/30">🧬 ژنتیک</span>
+                <span class="bg-white/20 px-4 py-2 rounded-full text-sm backdrop-blur-sm border border-white/30">💊 دارو</span>
+                <span class="bg-white/20 px-4 py-2 rounded-full text-sm backdrop-blur-sm border border-white/30">🌱 کشاورزی</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-12 space-y-20">
+
+        <!-- SECTION 1: INTRODUCTION -->
+        <section id="intro" class="grid grid-cols-1 md:grid-cols-12 gap-8 items-center reveal">
+            <div class="md:col-span-12 bg-white rounded-2xl shadow-lg p-8 border-r-4 border-sky-500">
+                <h2 class="text-3xl font-bold text-slate-800 mb-4 flex items-center gap-3">
+                    <span class="text-sky-500 text-4xl">💡</span>
+                    زیست‌فناوری چیست؟
+                </h2>
+                <p class="text-lg text-slate-600 leading-relaxed mb-6 text-justify">
+                    زیست‌فناوری یا بیوتکنولوژی، علمی میان‌رشته‌ای است که از موجودات زنده، سلول‌ها و اجزای آن‌ها برای تولید محصولات و خدمات مفید استفاده می‌کند. این دانش پلی میان علوم پایه (مانند ژنتیک و بیوشیمی) و علوم مهندسی است تا راهکارهایی برای چالش‌های جهانی در سلامت، تغذیه و محیط زیست ارائه دهد.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+                    <div class="bg-sky-50 p-6 rounded-xl border border-sky-100">
+                        <div class="text-5xl mb-3 text-sky-600 animate-pulse-soft">🧬</div>
+                        <h3 class="font-bold text-slate-700 text-lg">مهندسی ژنتیک</h3>
+                        <p class="text-sm text-slate-500 mt-2">اصلاح مستقیم DNA</p>
+                    </div>
+                    <div class="bg-emerald-50 p-6 rounded-xl border border-emerald-100">
+                        <div class="text-5xl mb-3 text-emerald-600 animate-pulse-soft">🦠</div>
+                        <h3 class="font-bold text-slate-700 text-lg">میکروبیولوژی</h3>
+                        <p class="text-sm text-slate-500 mt-2">استفاده از میکروارگانیسم‌ها</p>
+                    </div>
+                    <div class="bg-indigo-50 p-6 rounded-xl border border-indigo-100">
+                        <div class="text-5xl mb-3 text-indigo-600 animate-pulse-soft">⚗️</div>
+                        <h3 class="font-bold text-slate-700 text-lg">بیوپروسس</h3>
+                        <p class="text-sm text-slate-500 mt-2">فرایندهای صنعتی زیستی</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: COLORS (INTERACTIVE) -->
+        <section id="colors" class="space-y-8 reveal">
+            <div class="text-center max-w-3xl mx-auto mb-8">
+                <h2 class="text-3xl font-bold text-slate-800">شاخه‌های اصلی (کدهای رنگی)</h2>
+                <p class="text-slate-600 mt-2">برای مطالعه جزئیات و مثال‌های کاربردی، روی هر کارت کلیک کنید.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Red (Clickable) -->
+                <div onclick="openModal('red')" class="clickable-card bg-white rounded-xl shadow-md overflow-hidden group border border-slate-100">
+                    <div class="h-3 bg-red-500 w-full group-hover:h-4 transition-all"></div>
+                    <div class="p-6 pb-10">
+                        <h3 class="text-xl font-bold text-red-600 mb-2">قرمز: پزشکی</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                            تمرکز بر سلامت انسان، تولید داروها، واکسن‌ها و درمان‌های نوین ژنتیکی.
+                        </p>
+                        <ul class="text-xs text-slate-500 space-y-1 list-disc list-inside">
+                            <li>تولید واکسن‌های نوترکیب</li>
+                            <li>ژن‌درمانی بیماری‌های خاص</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Green (Clickable) -->
+                <div onclick="openModal('green')" class="clickable-card bg-white rounded-xl shadow-md overflow-hidden group border border-slate-100">
+                    <div class="h-3 bg-green-500 w-full group-hover:h-4 transition-all"></div>
+                    <div class="p-6 pb-10">
+                        <h3 class="text-xl font-bold text-green-600 mb-2">سبز: کشاورزی</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                            افزایش بهره‌وری محصولات کشاورزی، مقاومت در برابر آفات و تغییرات اقلیمی.
+                        </p>
+                        <ul class="text-xs text-slate-500 space-y-1 list-disc list-inside">
+                            <li>گیاهان تراریخته (GMO)</li>
+                            <li>کودهای زیستی پایدار</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- White (Clickable) -->
+                <div onclick="openModal('white')" class="clickable-card bg-white rounded-xl shadow-md overflow-hidden group border border-slate-100">
+                    <div class="h-3 bg-slate-400 w-full group-hover:h-4 transition-all"></div>
+                    <div class="p-6 pb-10">
+                        <h3 class="text-xl font-bold text-slate-600 mb-2">سفید: صنعت</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                            استفاده از آنزیم‌ها برای تولید مواد شیمیایی، سوخت‌ها و پلاستیک‌های زیستی.
+                        </p>
+                        <ul class="text-xs text-slate-500 space-y-1 list-disc list-inside">
+                            <li>سوخت‌های زیستی</li>
+                            <li>بیوپلاستیک‌ها</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Blue (Clickable) -->
+                <div onclick="openModal('blue')" class="clickable-card bg-white rounded-xl shadow-md overflow-hidden group border border-slate-100">
+                    <div class="h-3 bg-blue-500 w-full group-hover:h-4 transition-all"></div>
+                    <div class="p-6 pb-10">
+                        <h3 class="text-xl font-bold text-blue-600 mb-2">آبی: دریایی</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                            اکتشاف و بهره‌برداری از منابع عظیم اقیانوس‌ها برای دارو و غذا.
+                        </p>
+                        <ul class="text-xs text-slate-500 space-y-1 list-disc list-inside">
+                            <li>داروهای دریایی</li>
+                            <li>پرورش جلبک</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: KEY TECHNOLOGIES (INTERACTIVE) -->
+        <section id="technologies" class="reveal">
+            <h2 class="text-3xl font-bold text-slate-800 mb-8 border-b-2 border-indigo-200 pb-2 inline-block">تکنولوژی‌های کلیدی و ابزارها</h2>
+            <p class="text-slate-600 mb-6">ابزارهایی که علم زیست‌شناسی را متحول کردند. (برای توضیحات فنی کلیک کنید)</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                
+                <!-- Tech 1 -->
+                <div onclick="openModal('crispr')" class="clickable-card bg-gradient-to-br from-indigo-50 to-white p-6 rounded-2xl border border-indigo-100 shadow-sm">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="text-3xl bg-indigo-500 text-white w-12 h-12 flex items-center justify-center rounded-lg shadow-lg">✂️</span>
+                        <h3 class="text-xl font-bold text-indigo-700">CRISPR-Cas9</h3>
+                    </div>
+                    <p class="text-slate-600 text-sm text-justify leading-7">
+                        تکنولوژی "قیچی ژنتیکی" که امکان ویرایش دقیق ژنوم موجودات زنده را فراهم کرده است.
+                    </p>
+                </div>
+
+                <!-- Tech 2 -->
+                <div onclick="openModal('pcr')" class="clickable-card bg-gradient-to-br from-sky-50 to-white p-6 rounded-2xl border border-sky-100 shadow-sm">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="text-3xl bg-sky-500 text-white w-12 h-12 flex items-center justify-center rounded-lg shadow-lg">🔍</span>
+                        <h3 class="text-xl font-bold text-sky-700">PCR</h3>
+                    </div>
+                    <p class="text-slate-600 text-sm text-justify leading-7">
+                        واکنش زنجیره‌ای پلیمراز؛ روشی برای تکثیر میلیونی قطعات DNA برای تشخیص و تحقیق.
+                    </p>
+                </div>
+
+                <!-- Tech 3 -->
+                <div onclick="openModal('bioinfo')" class="clickable-card bg-gradient-to-br from-purple-50 to-white p-6 rounded-2xl border border-purple-100 shadow-sm">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="text-3xl bg-purple-500 text-white w-12 h-12 flex items-center justify-center rounded-lg shadow-lg">💻</span>
+                        <h3 class="text-xl font-bold text-purple-700">بیوانفورماتیک</h3>
+                    </div>
+                    <p class="text-slate-600 text-sm text-justify leading-7">
+                        ترکیب علوم کامپیوتر و زیست‌شناسی برای تحلیل داده‌های عظیم ژنومی و طراحی دارو.
+                    </p>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECTION 4: MARKET DATA -->
+        <section id="market-data" class="grid grid-cols-1 lg:grid-cols-2 gap-8 reveal">
+            <div class="bg-white rounded-2xl shadow-lg p-6 border border-slate-100">
+                <h3 class="text-xl font-bold text-slate-800 mb-2">📈 رشد بازار جهانی (۲۰۲۰-۲۰۳۰)</h3>
+                <p class="text-sm text-slate-500 mb-6 text-justify">
+                    بازار زیست‌فناوری با نرخ رشد مرکب سالانه (CAGR) حدود ۱۵٪ در حال پیشروی است. این نمودار پیش‌بینی حجم بازار به میلیارد دلار را نشان می‌دهد.
+                </p>
+                <div class="chart-container">
+                    <canvas id="marketChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-lg p-6 border border-slate-100">
+                <h3 class="text-xl font-bold text-slate-800 mb-2">📊 سهم کاربردها در بازار</h3>
+                <p class="text-sm text-slate-500 mb-6 text-justify">
+                    تفکیک بازار بر اساس حوزه‌های کاربردی. بخش پزشکی (دارو و درمان) همچنان پیشران اصلی این صنعت است.
+                </p>
+                <div class="chart-container">
+                    <canvas id="appChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: ETHICAL CHALLENGES (INTERACTIVE) -->
+        <section id="ethics" class="bg-rose-50 rounded-3xl p-8 md:p-12 shadow-inner reveal border border-rose-100">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+                <div class="md:col-span-4 flex flex-col justify-center text-center md:text-right">
+                    <div class="text-6xl mb-4">⚖️</div>
+                    <h2 class="text-3xl font-bold text-rose-800 mb-4">چالش‌های اخلاقی</h2>
+                    <p class="text-rose-700 opacity-80 leading-relaxed">
+                        قدرت زیاد، مسئولیت زیاد می‌آورد. روی کارت‌ها کلیک کنید تا با بحث‌برانگیزترین موضوعات بیوتکنولوژی آشنا شوید.
+                    </p>
+                </div>
+                <div class="md:col-span-8 grid grid-cols-1 gap-4">
+                    <div onclick="openModal('biosafety')" class="clickable-card bg-white p-5 rounded-xl shadow-sm border-r-4 border-rose-400">
+                        <h4 class="font-bold text-slate-800 mb-2">ایمنی زیستی (Biosafety)</h4>
+                        <p class="text-sm text-slate-600 text-justify">
+                            خطرات نشت آزمایشگاهی و تاثیر ارگانیسم‌های دستکاری شده بر اکوسیستم طبیعی.
+                        </p>
+                    </div>
+                    <div onclick="openModal('designer_babies')" class="clickable-card bg-white p-5 rounded-xl shadow-sm border-r-4 border-rose-400">
+                        <h4 class="font-bold text-slate-800 mb-2">طراحی نوزاد (Designer Babies)</h4>
+                        <p class="text-sm text-slate-600 text-justify">
+                            پیامدهای اجتماعی و اخلاقی دستکاری ژنتیکی جنین انسان برای ویژگی‌های ظاهری.
+                        </p>
+                    </div>
+                    <div onclick="openModal('access')" class="clickable-card bg-white p-5 rounded-xl shadow-sm border-r-4 border-rose-400">
+                        <h4 class="font-bold text-slate-800 mb-2">عدالت و دسترسی</h4>
+                        <p class="text-sm text-slate-600 text-justify">
+                            آیا درمان‌های پیشرفته ژنتیکی فقط در دسترس ثروتمندان خواهد بود؟
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 6: TIMELINE -->
+        <section id="history" class="bg-white rounded-2xl shadow-lg p-8 reveal border border-slate-100">
+            <h2 class="text-3xl font-bold text-slate-800 mb-8 border-b pb-4">تاریخچه: مسیر تکامل</h2>
+            <div class="relative border-r-4 border-slate-200 mr-4 space-y-12 pr-8 pb-4">
+                
+                <div class="relative group">
+                    <div class="timeline-dot group-hover:bg-sky-500 group-hover:scale-125 transition"></div>
+                    <div class="bg-slate-50 p-5 rounded-lg border border-slate-100 shadow-sm hover:shadow-md transition">
+                        <span class="text-sky-600 font-bold text-xl block mb-1">۱۹۵۳</span>
+                        <h4 class="font-bold text-slate-800">کشف ساختار DNA</h4>
+                        <p class="text-sm text-slate-600">واتسون و کریک ساختار مارپیچ دوگانه را کشف کردند.</p>
+                    </div>
+                </div>
+
+                <div class="relative group">
+                    <div class="timeline-dot group-hover:bg-sky-500 group-hover:scale-125 transition"></div>
+                    <div class="bg-slate-50 p-5 rounded-lg border border-slate-100 shadow-sm hover:shadow-md transition">
+                        <span class="text-sky-600 font-bold text-xl block mb-1">۱۹۸۲</span>
+                        <h4 class="font-bold text-slate-800">اولین داروی بیوتک</h4>
+                        <p class="text-sm text-slate-600">تولید انسولین انسانی توسط باکتری‌های اصلاح شده.</p>
+                    </div>
+                </div>
+
+                <div class="relative group">
+                    <div class="timeline-dot group-hover:bg-sky-500 group-hover:scale-125 transition"></div>
+                    <div class="bg-slate-50 p-5 rounded-lg border border-slate-100 shadow-sm hover:shadow-md transition">
+                        <span class="text-sky-600 font-bold text-xl block mb-1">۲۰۰۳</span>
+                        <h4 class="font-bold text-slate-800">پروژه ژنوم انسان</h4>
+                        <p class="text-sm text-slate-600">تکمیل خوانش کامل کدهای ژنتیکی انسان.</p>
+                    </div>
+                </div>
+
+                <div class="relative group">
+                    <div class="timeline-dot group-hover:bg-sky-500 group-hover:scale-125 transition"></div>
+                    <div class="bg-slate-50 p-5 rounded-lg border border-slate-100 shadow-sm hover:shadow-md transition">
+                        <span class="text-sky-600 font-bold text-xl block mb-1">۲۰۲۰+</span>
+                        <h4 class="font-bold text-slate-800">انقلاب mRNA</h4>
+                        <p class="text-sm text-slate-600">موفقیت واکسن‌های کووید و توسعه درمان‌های سرطان.</p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECTION 7: CAREERS -->
+        <section id="careers" class="text-center reveal">
+            <h2 class="text-3xl font-bold text-slate-800 mb-8">فرصت‌های شغلی</h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-xl shadow hover:bg-sky-50 transition cursor-default">
+                    <div class="text-3xl mb-2">🧪</div>
+                    <h4 class="font-bold text-slate-700">محقق R&D</h4>
+                    <p class="text-xs text-slate-500 mt-1">توسعه داروهای جدید</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow hover:bg-emerald-50 transition cursor-default">
+                    <div class="text-3xl mb-2">🏭</div>
+                    <h4 class="font-bold text-slate-700">مهندس بیوپروسس</h4>
+                    <p class="text-xs text-slate-500 mt-1">مدیریت خطوط تخمیر</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow hover:bg-purple-50 transition cursor-default">
+                    <div class="text-3xl mb-2">📊</div>
+                    <h4 class="font-bold text-slate-700">تحلیلگر بیوانفورماتیک</h4>
+                    <p class="text-xs text-slate-500 mt-1">آنالیز داده‌های ژنتیکی</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow hover:bg-orange-50 transition cursor-default">
+                    <div class="text-3xl mb-2">💼</div>
+                    <h4 class="font-bold text-slate-700">مدیر محصول بیوتک</h4>
+                    <p class="text-xs text-slate-500 mt-1">تجاری‌سازی علم</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 8: SWOT -->
+        <section id="swot" class="space-y-6 reveal pb-12">
+            <h2 class="text-3xl font-bold text-slate-800 mb-4">تحلیل استراتژیک (SWOT)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Strengths -->
+                <div class="bg-emerald-50 border-t-4 border-emerald-500 p-6 rounded-lg shadow-sm">
+                    <h3 class="text-xl font-bold text-emerald-700 mb-3">نقاط قوت (Strengths)</h3>
+                    <ul class="list-disc list-inside space-y-2 text-slate-700 text-sm">
+                        <li>راه‌حل‌های پایدار برای مشکلات جهانی</li>
+                        <li>پتانسیل اقتصادی بسیار بالا</li>
+                    </ul>
+                </div>
+                <!-- Weaknesses -->
+                <div class="bg-orange-50 border-t-4 border-orange-500 p-6 rounded-lg shadow-sm">
+                    <h3 class="text-xl font-bold text-orange-700 mb-3">نقاط ضعف (Weaknesses)</h3>
+                    <ul class="list-disc list-inside space-y-2 text-slate-700 text-sm">
+                        <li>هزینه‌های تحقیق و توسعه سرسام‌آور</li>
+                        <li>زمان طولانی ورود به بازار</li>
+                    </ul>
+                </div>
+                <!-- Opportunities -->
+                <div class="bg-sky-50 border-t-4 border-sky-500 p-6 rounded-lg shadow-sm">
+                    <h3 class="text-xl font-bold text-sky-700 mb-3">فرصت‌ها (Opportunities)</h3>
+                    <ul class="list-disc list-inside space-y-2 text-slate-700 text-sm">
+                        <li>پزشکی شخصی‌سازی شده (Precision Medicine)</li>
+                        <li>تلفیق با هوش مصنوعی (AI)</li>
+                    </ul>
+                </div>
+                <!-- Threats -->
+                <div class="bg-rose-50 border-t-4 border-rose-500 p-6 rounded-lg shadow-sm">
+                    <h3 class="text-xl font-bold text-rose-700 mb-3">تهدیدها (Threats)</h3>
+                    <ul class="list-disc list-inside space-y-2 text-slate-700 text-sm">
+                        <li>محدودیت‌های قانونی و اخلاقی</li>
+                        <li>ریسک‌های ایمنی زیستی</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-slate-900 text-slate-400 py-12 mt-12 text-center relative overflow-hidden">
+        <div class="relative z-10">
+            <p class="text-lg font-bold text-slate-200 mb-2">پروژه کلاسی زیست‌فناوری</p>
+            <p class="text-sm opacity-60">طراحی شده برای ارائه تعاملی</p>
+        </div>
+    </footer>
+
+    <script>
+        // --- MODAL DATA (LONG TEXT CONTENT) ---
+        const modalData = {
+            'red': {
+                title: 'زیست‌فناوری قرمز: سلامت و پزشکی',
+                content: `
+                    <p class="font-bold text-red-600 mb-2">بزرگترین و پرسودترین شاخه بیوتکنولوژی</p>
+                    <p>زیست‌فناوری قرمز به استفاده از ارگانیسم‌ها برای بهبود سلامت انسان اشاره دارد. این حوزه شامل موارد زیر است:</p>
+                    <ul class="list-disc list-inside space-y-2 mt-2 mb-4">
+                        <li><strong>واکسن‌های نوین:</strong> استفاده از تکنولوژی mRNA (مانند واکسن‌های کووید) که کد ژنتیکی ویروس را به بدن آموزش می‌دهد، و واکسن‌های نوترکیب که ایمن‌تر از روش‌های سنتی هستند.</li>
+                        <li><strong>آنتی‌بادی‌های مونوکلونال:</strong> تولید آزمایشگاهی آنتی‌بادی‌هایی که دقیقاً به سلول‌های خاصی (مثل سلول سرطانی) می‌چسبند و سیستم ایمنی را علیه آن فعال می‌کنند.</li>
+                        <li><strong>ژن‌درمانی:</strong> روشی انقلابی که به جای درمان علائم بیماری، ریشه ژنتیکی آن را هدف می‌گیرد. با جایگزینی ژن معیوب با ژن سالم، می‌توان بیماری‌هایی مثل تالاسمی یا هموفیلی را درمان کرد.</li>
+                        <li><strong>مهندسی بافت:</strong> رشد اندام‌ها و بافت‌ها در آزمایشگاه برای پیوند به بیماران، که مشکل پس‌زدن عضو را حل می‌کند.</li>
+                    </ul>
+                `
+            },
+            'green': {
+                title: 'زیست‌فناوری سبز: کشاورزی و امنیت غذایی',
+                content: `
+                    <p class="font-bold text-green-600 mb-2">راهکاری برای تغذیه جمعیت ۱۰ میلیاردی آینده</p>
+                    <p>این شاخه بر افزایش کیفیت و کمیت محصولات کشاورزی تمرکز دارد:</p>
+                    <ul class="list-disc list-inside space-y-2 mt-2 mb-4">
+                        <li><strong>محصولات تراریخته (GMO):</strong> گیاهانی که ژنوم آن‌ها برای ویژگی‌های خاصی مهندسی شده است. مثلاً ذرت Bt که سمی تولید می‌کند که فقط برای آفات کشنده است و نیاز به سمپاشی شیمیایی را کاهش می‌دهد.</li>
+                        <li><strong>برنج طلایی (Golden Rice):</strong> برنجی که مهندسی شده تا بتا-کاروتن (ویتامین A) تولید کند. این محصول برای جلوگیری از نابینایی کودکان در کشورهای فقیر طراحی شده است.</li>
+                        <li><strong>مقاومت به تنش:</strong> تولید گیاهانی که می‌توانند در خاک‌های شور یا شرایط خشکسالی رشد کنند، که با توجه به گرمایش جهانی حیاتی است.</li>
+                        <li><strong>کودهای زیستی:</strong> استفاده از باکتری‌های تثبیت‌کننده نیتروژن به جای کودهای شیمیایی مخرب محیط زیست.</li>
+                    </ul>
+                `
+            },
+            'white': {
+                title: 'زیست‌فناوری سفید: صنعت پاک',
+                content: `
+                    <p class="font-bold text-slate-600 mb-2">انقلاب صنعتی دوم با رویکرد دوستدار محیط زیست</p>
+                    <p>استفاده از سیستم‌های زیستی برای تولید مواد صنعتی:</p>
+                    <ul class="list-disc list-inside space-y-2 mt-2 mb-4">
+                        <li><strong>آنزیم‌های صنعتی:</strong> استفاده از آنزیم‌ها در پودرهای شوینده (که در دمای پایین لکه را پاک می‌کنند) یا در صنایع کاغذسازی برای کاهش مصرف مواد شیمیایی سمی.</li>
+                        <li><strong>بیوپلاستیک‌ها:</strong> تولید پلاستیک از منابع تجدیدپذیر مثل نشاسته ذرت (PLA) که در طبیعت تجزیه می‌شوند، برخلاف پلاستیک‌های نفتی که صدها سال باقی می‌مانند.</li>
+                        <li><strong>سوخت‌های زیستی:</strong> تولید اتانول و بیودیزل از ضایعات کشاورزی یا جلبک‌ها برای جایگزینی سوخت‌های فسیلی و کاهش انتشار کربن.</li>
+                    </ul>
+                `
+            },
+            'blue': {
+                title: 'زیست‌فناوری آبی: گنجینه‌های دریا',
+                content: `
+                    <p class="font-bold text-blue-600 mb-2">اکتشاف در ناشناخته‌ترین بخش کره زمین</p>
+                    <p>اقیانوس‌ها منبع عظیمی از تنوع زیستی هستند که هنوز کشف نشده‌اند:</p>
+                    <ul class="list-disc list-inside space-y-2 mt-2 mb-4">
+                        <li><strong>داروسازی دریایی:</strong> استخراج ترکیبات ضدسرطان و ضددرد از اسفنج‌ها، مرجان‌ها و حلزون‌های دریایی. مثلاً داروی Ziconotide که مسکنی قوی‌تر از مورفین است، از زهر حلزون مخروطی گرفته شده است.</li>
+                        <li><strong>آبزی‌پروری نوین:</strong> استفاده از هورمون‌های رشد و واکسن‌ها برای افزایش بهره‌وری مزارع ماهی و میگو.</li>
+                        <li><strong>زیست‌پالایی:</strong> استفاده از میکروب‌های دریایی خاص برای تجزیه لکه‌های نفتی در دریا پس از حوادث نفتی.</li>
+                    </ul>
+                `
+            },
+            'crispr': {
+                title: 'CRISPR-Cas9: قیچی جادویی DNA',
+                content: `
+                    <p>کریسپر (CRISPR) بزرگترین پیشرفت بیوتکنولوژی در قرن ۲۱ است. این سیستم در واقع سیستم ایمنی باکتری‌هاست که دانشمندان آن را به ابزاری برای ویرایش ژن تبدیل کرده‌اند.</p>
+                    <h4 class="font-bold text-slate-800 mt-4">نحوه عملکرد:</h4>
+                    <p>این سیستم شامل دو بخش است: پروتئین Cas9 (قیچی) و یک RNA راهنما. RNA راهنما قیچی را دقیقاً به محل مورد نظر در DNA می‌برد و Cas9 آنجا را برش می‌دهد. سپس سیستم ترمیمی سلول وارد عمل شده و دانشمندان می‌توانند در این مرحله ژن جدیدی را وارد کنند.</p>
+                    <h4 class="font-bold text-slate-800 mt-4">کاربردها:</h4>
+                    <p>درمان بیماری‌های ژنتیکی مثل کم‌خونی داسی‌شکل (که اخیراً تاییدیه FDA گرفت)، ایجاد مدل‌های حیوانی دقیق برای تحقیق، و اصلاح نژاد بسیار دقیق گیاهان.</p>
+                `
+            },
+            'pcr': {
+                title: 'PCR: واکنش زنجیره‌ای پلیمراز',
+                content: `
+                    <p>اگر DNA را جوهر حیات بدانیم، PCR دستگاه فتوکپی آن است. این تکنیک که توسط کری مولیس ابداع شد، می‌تواند از یک نمونه بسیار ناچیز DNA (مثلاً یک تار مو یا قطره خون)، میلیاردها کپی تهیه کند.</p>
+                    <h4 class="font-bold text-slate-800 mt-4">چرا مهم است؟</h4>
+                    <p>بدون PCR، تشخیص بسیاری از بیماری‌های عفونی (مانند تشخیص کرونا یا ایدز) ممکن نیست. در پزشکی قانونی برای شناسایی مجرمین و در باستان‌شناسی برای بررسی DNA فسیل‌ها استفاده می‌شود.</p>
+                `
+            },
+            'bioinfo': {
+                title: 'بیوانفورماتیک: زیست‌شناسی در کامپیوتر',
+                content: `
+                    <p>با تکمیل پروژه ژنوم انسان، ما با حجم عظیمی از داده‌ها (بیگ دیتا) روبرو شدیم. تحلیل ۳ میلیارد جفت باز DNA با دست غیرممکن است.</p>
+                    <p>بیوانفورماتیک از الگوریتم‌های کامپیوتری و هوش مصنوعی برای درک این اطلاعات استفاده می‌کند. کاربرد اصلی آن در <strong>طراحی دارو</strong> (Drug Design) است؛ جایی که نرم‌افزارها پیش‌بینی می‌کنند کدام مولکول دارویی بهتر به هدف متصل می‌شود، که باعث صرفه‌جویی میلیاردها دلار در هزینه‌های تحقیق می‌شود.</p>
+                `
+            },
+            'biosafety': {
+                title: 'ایمنی زیستی (Biosafety)',
+                content: `
+                    <p>با پیشرفت توانایی ما در دستکاری حیات، نگرانی‌های ایمنی نیز افزایش می‌یابد.</p>
+                    <h4 class="font-bold text-slate-800 mt-4">خطرات بالقوه:</h4>
+                    <ul class="list-disc list-inside space-y-2 mt-2">
+                        <li><strong>نشت آزمایشگاهی:</strong> اگر یک میکروارگانیسم دستکاری شده که بیماری‌زا است، تصادفاً از آزمایشگاه خارج شود، چه عواقبی دارد؟</li>
+                        <li><strong>تاثیر زیست‌محیطی:</strong> اگر یک ماهی تراریخته که سریع رشد می‌کند وارد رودخانه‌های طبیعی شود، ممکن است گونه‌های بومی را منقرض کند.</li>
+                        <li><strong>استفاده دوگانه (Dual Use):</strong> تکنولوژی‌هایی که برای ساخت واکسن استفاده می‌شوند، می‌توانند توسط گروه‌های تروریستی برای ساخت سلاح بیولوژیک استفاده شوند.</li>
+                    </ul>
+                `
+            },
+            'designer_babies': {
+                title: 'نوزادان طراحی شده (Designer Babies)',
+                content: `
+                    <p>این موضوع یکی از داغ‌ترین بحث‌های اخلاقی جهان است. با ابزارهایی مثل CRISPR، از نظر فنی امکان تغییر ژن‌های جنین انسان وجود دارد.</p>
+                    <h4 class="font-bold text-slate-800 mt-4">بحث اخلاقی:</h4>
+                    <p>اگر هدف حذف یک بیماری مرگبار ارثی باشد، اکثر اخلاق‌مداران موافقند. اما اگر والدین بخواهند رنگ چشم، قد، هوش یا قدرت عضلانی فرزندشان را انتخاب کنند چه؟</p>
+                    <p>این کار می‌تواند منجر به ایجاد شکاف طبقاتی بیولوژیک شود؛ جایی که ثروتمندان فرزندانی با ژنتیک برتر دارند و نابرابری اجتماعی را به سطح ژنتیکی می‌کشانند.</p>
+                `
+            },
+            'access': {
+                title: 'عدالت و دسترسی به درمان',
+                content: `
+                    <p>درمان‌های نوین بیوتکنولوژی بسیار گران هستند. برای مثال، هزینه ژن‌درمانی برای برخی بیماری‌ها به ۲ میلیون دلار می‌رسد.</p>
+                    <p>چالش اصلی این است که چگونه اطمینان حاصل کنیم این پیشرفت‌ها فقط در اختیار کشورهای ثروتمند یا افراد متمول قرار نگیرد؟ آیا سلامت یک حق همگانی است یا کالایی لوکس؟ این سوالی است که سیاست‌گذاران باید به آن پاسخ دهند.</p>
+                `
+            }
+        };
+
+        // --- MODAL FUNCTIONS ---
+        const modal = document.getElementById('infoModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalContent = document.getElementById('modalContent');
+        const body = document.body;
+
+        function openModal(key) {
+            const data = modalData[key];
+            if (data) {
+                modalTitle.innerText = data.title;
+                modalContent.innerHTML = data.content;
+                
+                // Show modal
+                modal.classList.remove('hidden');
+                // Animation delay
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0', 'pointer-events-none');
+                    modal.querySelector('div').classList.remove('scale-95');
+                    modal.querySelector('div').classList.add('scale-100');
+                }, 10);
+                
+                body.classList.add('modal-open');
+            }
+        }
+
+        function closeModal() {
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.querySelector('div').classList.remove('scale-100');
+            modal.querySelector('div').classList.add('scale-95');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                body.classList.remove('modal-open');
+            }, 300);
+        }
+
+        // Close on click outside
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        // Close on Esc key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+
+        // --- ANIMATION SCRIPT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const reveals = document.querySelectorAll('.reveal');
+            const revealOnScroll = () => {
+                const windowHeight = window.innerHeight;
+                const elementVisible = 100;
+                reveals.forEach((reveal) => {
+                    const elementTop = reveal.getBoundingClientRect().top;
+                    if (elementTop < windowHeight - elementVisible) {
+                        reveal.classList.add('active');
+                    }
+                });
+            };
+            window.addEventListener('scroll', revealOnScroll);
+            revealOnScroll();
+        });
+
+        // --- CHART CONFIG ---
+        function formatLabel(str, maxwidth) {
+            if (typeof str !== 'string' || str.length <= maxwidth) return str;
+            var sections = [];
+            var words = str.split(" ");
+            var temp = "";
+            words.forEach(function(item, index) {
+                if (temp.length > 0) {
+                    var concat = temp + ' ' + item;
+                    if (concat.length > maxwidth) {
+                        sections.push(temp); temp = "";
+                    } else {
+                        if (index === (words.length - 1)) { sections.push(concat); return; }
+                        else { temp = concat; return; }
+                    }
+                }
+                if (index === (words.length - 1)) { sections.push(item); return; }
+                if (item.length < maxwidth) { temp = item; } else { sections.push(item); }
+            });
+            return sections;
+        }
+
+        const sharedTooltipConfig = {
+            callbacks: {
+                title: function(tooltipItems) {
+                    const item = tooltipItems[0];
+                    let label = item.chart.data.labels[item.dataIndex];
+                    if (Array.isArray(label)) return label.join(' ');
+                    return label;
+                }
+            },
+            bodyFont: { family: 'Vazirmatn' },
+            titleFont: { family: 'Vazirmatn' }
+        };
+
+        // Chart 1: Market
+        const ctxMarket = document.getElementById('marketChart').getContext('2d');
+        new Chart(ctxMarket, {
+            type: 'line',
+            data: {
+                labels: ['۲۰۲۰', '۲۰۲۱', '۲۰۲۲', '۲۰۲۳', '۲۰۲۴', '۲۰۲۵', '۲۰۲۶', '۲۰۲۷', '۲۰۲۸', '۲۰۳۰'],
+                datasets: [{
+                    label: 'حجم بازار (میلیارد دلار)',
+                    data: [752, 840, 930, 1020, 1150, 1300, 1480, 1690, 1900, 2440],
+                    borderColor: '#0ea5e9',
+                    backgroundColor: 'rgba(14, 165, 233, 0.1)',
+                    borderWidth: 3,
+                    tension: 0.4,
+                    fill: true,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#0ea5e9'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { font: { family: 'Vazirmatn' } } },
+                    tooltip: sharedTooltipConfig
+                },
+                scales: {
+                    y: { ticks: { font: { family: 'Vazirmatn' } } },
+                    x: { grid: { display: false }, ticks: { font: { family: 'Vazirmatn' } } }
+                }
+            }
+        });
+
+        // Chart 2: Apps
+        const ctxApp = document.getElementById('appChart').getContext('2d');
+        const appLabels = ['پزشکی و سلامت', 'کشاورزی و غذا', 'صنعت و انرژی', 'خدمات زیست‌محیطی', 'بیوانفورماتیک'].map(l => formatLabel(l, 20));
+        new Chart(ctxApp, {
+            type: 'doughnut',
+            data: {
+                labels: appLabels,
+                datasets: [{
+                    data: [45, 18, 15, 10, 12],
+                    backgroundColor: ['#ef4444', '#10b981', '#64748b', '#3b82f6', '#f59e0b'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { font: { family: 'Vazirmatn' } }, rtl: true },
+                    tooltip: sharedTooltipConfig
+                }
+            }
+        });
+    </script>
+</body>
+</html>
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
